@@ -10,7 +10,7 @@
 //
 // 2. Navigations are network-first. Cache-first on /index.html means a returning
 //    visitor keeps the previous build (with its old API base) until the worker
-//    happens to update — the site "stays broken" even though the deploy is fine.
+//    happens to update - the site "stays broken" even though the deploy is fine.
 //    Offline is the only time the cached shell is used.
 //
 // Hashed build assets keep cache-first: their names change with every build, so

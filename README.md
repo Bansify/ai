@@ -1,6 +1,6 @@
 # Bansify AI
 
-One product, two clients — this **Web App** (React 19 + Vite 6 + Tailwind 4) and a native **Android App** (Jetpack Compose) — both powered by **one Cloudflare Worker** (`worker/`)
+One product, two clients - this **Web App** (React 19 + Vite 6 + Tailwind 4) and a native **Android App** (Jetpack Compose) - both powered by **one Cloudflare Worker** (`worker/`)
 
 ## Architecture
 
@@ -14,7 +14,7 @@ Android app (Compose)     ─┘      ├── D1: users, providers, models, ca
 
 ## Free-Tier Reality
 
-Total free capacity across all configured providers (Groq ~1,000/day, Gemini Flash-Lite ~500/day, OpenRouter free ~50/day, Workers AI) is roughly **2,500–3,000 requests/day** — enough for **~200–400 daily active users**.
+Total free capacity across all configured providers (Groq ~1,000/day, Gemini Flash-Lite ~500/day, OpenRouter free ~50/day, Workers AI) is roughly **2,500-3,000 requests/day** - enough for **~200-400 daily active users**.
 
 ## Development
 

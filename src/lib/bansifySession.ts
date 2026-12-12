@@ -13,7 +13,7 @@
  * This used to call `drive.bansify.com/api/me` and `mail.bansify.com/api/session`
  * cross-origin. Those workers only allow their own origin (their CORS allowlist
  * is [mailUrl] + ALLOWED_ORIGINS, which is empty in production), so every check
- * failed and the app fell back to the login screen on each visit — no auto
+ * failed and the app fell back to the login screen on each visit - no auto
  * sign-in, ever. The cross-origin calls stay below as a last resort.
  */
 

@@ -132,7 +132,7 @@ async function handleConversations(
     return jsonResponse({ error: 'Method not allowed' }, 405);
   }
 
-  // /v1/conversations/:id/messages — clients that run their own streaming loop
+  // /v1/conversations/:id/messages - clients that run their own streaming loop
   if (segments.length === 2 && segments[1] === 'messages' && request.method === 'POST') {
     const found = await getConversation(env, user.id, conversationId);
     if (!found) return jsonResponse({ error: 'Conversation not found' }, 404);
@@ -273,7 +273,7 @@ export async function handleRequest(
     // Persist the turn first, so a dropped stream still leaves the question saved.
     let conversationId: string | undefined;
     const lastUserMessage = [...body.messages].reverse().find((m) => m.role === 'user');
-    // Persist whenever someone is signed in — including the FIRST message of a
+    // Persist whenever someone is signed in - including the FIRST message of a
     // new chat, which has no conversation_id yet. Requiring one meant a new
     // conversation was never created, so nothing reached D1 and history stayed
     // empty on every other device.

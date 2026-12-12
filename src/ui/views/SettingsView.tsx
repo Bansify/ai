@@ -38,7 +38,7 @@ const Row: React.FC<{ label: string; value: string; action: string; onClick: () 
   </div>
 );
 
-/** Settings render inside the content card — no dialog, no backdrop. */
+/** Settings render inside the content card - no dialog, no backdrop. */
 const SettingsView: React.FC<SettingsViewProps> = ({
   isDark,
   onToggleTheme,
@@ -72,7 +72,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({
         <div className="min-w-0">
           <p className="text-[13px] font-semibold">Default model</p>
           <p className="text-[12px] text-zinc-500">
-            {selectedModel ? selectedModel : `Auto — best free (${modelCount} models available)`}
+            {selectedModel ? selectedModel : `Auto - best free (${modelCount} models available)`}
           </p>
         </div>
         <button

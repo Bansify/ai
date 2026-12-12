@@ -503,7 +503,7 @@ export default function WebsiteStudio({ accentColor, isMobile, onToggleSidebar, 
         "File: styles.css\n```css\n...\n```\n" +
         "File: about.html\n```html\n...\n```\n\n" +
         "Also, provide a brief, friendly, and structured explanation of your changes in plain English/Hindi (this will be shown in the chat window to the user).\n" +
-        "Maintain absolute high visual fidelity, eye-safe beautiful colors, gorgeous layout structures using Tailwind, clean Inter typography, and elegant spacing. Do not write short placeholders or snippets — write the full compilable files so the code compiler doesn't break!";
+        "Maintain absolute high visual fidelity, eye-safe beautiful colors, gorgeous layout structures using Tailwind, clean Inter typography, and elegant spacing. Do not write short placeholders or snippets - write the full compilable files so the code compiler doesn't break!";
 
       const workspaceFilesSerialized = Object.entries(files)
         .map(([fName, fContent]) => `=== ${fName} ===\n${fContent}`)

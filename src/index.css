@@ -2,7 +2,7 @@
 @import "tailwindcss";
 
 /* The app switches themes with data-theme="dark" on <html>, so Tailwind's dark: variant
-   has to follow that attribute — without this every dark: utility was ignored and the
+   has to follow that attribute - without this every dark: utility was ignored and the
    shell rendered light borders and dark text in dark mode. */
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
@@ -314,7 +314,7 @@ html.theme-light, :root.theme-light {
 
 
 
-/* Indeterminate line on the startup screen — same as Mail. */
+/* Indeterminate line on the startup screen - same as Mail. */
 @keyframes loading {
   0% { transform: translateX(-120%); }
   100% { transform: translateX(320%); }

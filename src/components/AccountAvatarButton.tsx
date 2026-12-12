@@ -1,5 +1,5 @@
 // =============================================================================
-// The profile avatar in the header — the same entry point Mail has.
+// The profile avatar in the header - the same entry point Mail has.
 //
 // Ported from Bansify Mail (`src/components/AccountAvatarButton.tsx`) so the two
 // products behave identically: the avatar is the door to the account sheet, and

@@ -21,7 +21,7 @@ function load(): QueuedPrompt[] {
 
 /**
  * Prompts queued on this device. The Worker has no schedules API yet, so the queue is
- * local and runs when you open the app — no server state is implied.
+ * local and runs when you open the app - no server state is implied.
  */
 const ScheduledView: React.FC<{ onRun: (prompt: string) => void }> = ({ onRun }) => {
   const [items, setItems] = useState<QueuedPrompt[]>(() => load());

@@ -23,7 +23,7 @@ export function getNextUtcReset(): string {
  *
  * Two modes:
  *  - **Auto** (no model requested): every provider with `auto_enabled = 1`, in
- *    priority order. Sarvam is `auto_enabled = 0` on purpose — it is the paid
+ *    priority order. Sarvam is `auto_enabled = 0` on purpose - it is the paid
  *    provider, so it only runs when the user picks it by name.
  *  - **Explicit model**: only the providers that actually serve that model. A
  *    user who picks `sarvam-105b` gets Sarvam, not "Sarvam-or-whatever-is-cheap";
@@ -120,12 +120,12 @@ export async function rankProviders(
 /**
  * The fallback chain, in the order a request walks it.
  *
- * 1. `tier`   — a provider past 80% of its daily budget drops behind healthy ones.
- * 2. priority — the operator's own ranking (Sarvam first, then the free tiers in
+ * 1. `tier`   - a provider past 80% of its daily budget drops behind healthy ones.
+ * 2. priority - the operator's own ranking (Sarvam first, then the free tiers in
  *               the order they want them tried). This is what makes the chain
  *               predictable: before, a provider with a huge free quota always won
  *               and priority only broke ties.
- * 3. remaining — the same priority twice: spend the one with more left.
+ * 3. remaining - the same priority twice: spend the one with more left.
  */
 export function sortCandidates<T extends { provider: { priority: number }; remaining: number; tier: number }>(
   candidates: T[]

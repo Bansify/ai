@@ -120,10 +120,10 @@ export default function BansifyShell({ onSignOut }: { onSignOut?: () => void }) 
             />
           )}
           {tab === 'studio' && (
-            <div className="p-6 text-sm text-zinc-500">Studio — Android parity pending.</div>
+            <div className="p-6 text-sm text-zinc-500">Studio - Android parity pending.</div>
           )}
           {tab === 'settings' && (
-            <div className="p-6 text-sm text-zinc-500">Settings — Android parity pending.</div>
+            <div className="p-6 text-sm text-zinc-500">Settings - Android parity pending.</div>
           )}
         </div>
 

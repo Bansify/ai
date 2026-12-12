@@ -10,7 +10,7 @@ import {
 interface UiMessage extends ChatMsg {
   id: string;
   cached?: boolean;
-  /** Which provider actually answered — visible so switching is not a guess. */
+  /** Which provider actually answered - visible so switching is not a guess. */
   via?: string;
 }
 
@@ -173,7 +173,7 @@ export default function ChatV2({ selectedModel }: { selectedModel?: string }) {
                 Namaste 👋
               </h1>
               <p className="mt-1 text-[15px] text-zinc-500 dark:text-zinc-400">
-                Kya jaanna hai? English, Hindi ya Hinglish — jis tarah likhoge, usi tarah jawab milega.
+                Kya jaanna hai? English, Hindi ya Hinglish - jis tarah likhoge, usi tarah jawab milega.
               </p>
 
               <div className="mt-6 grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -275,7 +275,7 @@ export default function ChatV2({ selectedModel }: { selectedModel?: string }) {
             )}
           </div>
           <p className="mt-2 text-center text-[11px] text-zinc-400">
-            Bansify AI galat bhi ho sakta hai — zaroori baat verify kar lena.
+            Bansify AI galat bhi ho sakta hai - zaroori baat verify kar lena.
           </p>
         </div>
       </div>

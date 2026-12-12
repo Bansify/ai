@@ -4,7 +4,7 @@
  * The worker answers on `/api/*` of whatever host serves this app, so the default
  * base is RELATIVE: on ai.bansify.com the browser calls `https://ai.bansify.com/api/v1/chat`,
  * the Cloudflare route hands `/api/*` to the Worker, and the `.bansify.com`
- * session cookie rides along automatically — same-origin, so there is no CORS
+ * session cookie rides along automatically - same-origin, so there is no CORS
  * preflight and no token to leak.
  *
  * `VITE_WORKER_URL` still overrides the base for a local Worker

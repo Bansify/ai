@@ -63,7 +63,7 @@ const ModelsView: React.FC<{ selected?: string; onSelect: (id: string | undefine
             !selected ? 'border-[#0494f4] text-[#0494f4]' : 'border-neutral-200 dark:border-[#333333] hover:text-[#0494f4]'
           }`}
         >
-          {!selected && <Check className="inline w-3 h-3 mr-1" strokeWidth={2} />}Auto — best free
+          {!selected && <Check className="inline w-3 h-3 mr-1" strokeWidth={2} />}Auto - best free
         </button>
       </div>
 

@@ -1,5 +1,5 @@
 // =============================================================================
-// The account menu host — the same sheet Mail opens.
+// The account menu host - the same sheet Mail opens.
 //
 // AI does not draw its own switcher. It opens the Accounts-hosted widget
 // (`${accountsWebOrigin}/widget/account-menu.js`, loaded as an ES module) exactly
@@ -9,7 +9,7 @@
 //
 // The previous implementation loaded the widget with a <script> tag and looked
 // for `window.GothwadAccountMenu`. The widget is an ES module, so that global was
-// never set and `widget?.open()` silently did nothing — the avatar either did
+// never set and `widget?.open()` silently did nothing - the avatar either did
 // nothing or fell back to a redirect.
 //
 // This component only: opens with Mail's (state, opts) shape, closes in sync when

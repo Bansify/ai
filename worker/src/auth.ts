@@ -4,11 +4,11 @@
 // The pattern is copied from Bansify Mail (`mail/worker/src/session.ts`) so every
 // Bansify product validates identity the same way. Two callers, two paths:
 //
-//   1. Bearer path  — native clients (the Android app) and anything scripted:
+//   1. Bearer path  - native clients (the Android app) and anything scripted:
 //        GET {ACCOUNTS_API_URL}/api/oauth/userinfo  with the access token.
 //        The token must have been minted for a first-party AI client.
 //
-//   2. Cookie path  — the website on ai.bansify.com, which signs in through the
+//   2. Cookie path  - the website on ai.bansify.com, which signs in through the
 //        .bansify.com session cookie exactly like Mail and Drive:
 //        GET {ACCOUNTS_API_URL}/api/auth/me  with the browser's Cookie header.
 //

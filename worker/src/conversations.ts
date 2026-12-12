@@ -1,5 +1,5 @@
 // =============================================================================
-// Conversation storage — the same chat history on the web app and the Android
+// Conversation storage - the same chat history on the web app and the Android
 // app, because both talk to this one D1 table instead of keeping a local copy.
 //
 // Every function takes the caller's `userId` from the verified bearer token and

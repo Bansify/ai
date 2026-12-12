@@ -132,7 +132,7 @@ export const BansifyShell: React.FC<BansifyShellProps> = ({ user, themeMode, onT
   const usePrompt = async (prompt: string) => {
     try {
       await navigator.clipboard.writeText(prompt);
-      setNotice('Prompt copied — paste it into the composer.');
+      setNotice('Prompt copied - paste it into the composer.');
     } catch {
       setNotice(`Copy this prompt into the composer: ${prompt.slice(0, 80)}`);
     }
@@ -183,7 +183,7 @@ export const BansifyShell: React.FC<BansifyShellProps> = ({ user, themeMode, onT
 
         <div className="flex flex-1 min-w-0 flex-col gap-3">
           {/* Phones: menu on the left OUTSIDE the pill, search in the middle, the
-              profile avatar on the right — exactly Mail's mobile header. */}
+              profile avatar on the right - exactly Mail's mobile header. */}
           <div className="flex md:hidden items-center gap-2 shrink-0">
             <button
               type="button"
@@ -235,7 +235,7 @@ export const BansifyShell: React.FC<BansifyShellProps> = ({ user, themeMode, onT
                 </button>
               )}
               {/* Tablets have no right-hand dock, so the compact avatar rides in
-                  the pill here — the same detail Mail keeps. */}
+                  the pill here - the same detail Mail keeps. */}
               <span className="lg:hidden">
                 <AccountAvatarButton
                   name={user?.name}
@@ -279,7 +279,7 @@ export const BansifyShell: React.FC<BansifyShellProps> = ({ user, themeMode, onT
                   aria-label="Model and provider"
                   className="ml-2 h-8 max-w-[220px] rounded-lg bg-transparent border border-neutral-200 dark:border-[#333333] text-[12px] px-2 outline-none"
                 >
-                  <option value="">Auto — best free</option>
+                  <option value="">Auto - best free</option>
                   {modelGroups.map(([providerId, list]) => (
                     <optgroup key={providerId} label={PROVIDER_LABELS[providerId] ?? providerId}>
                       {list.map((m) => (
@@ -305,7 +305,7 @@ export const BansifyShell: React.FC<BansifyShellProps> = ({ user, themeMode, onT
                     <div className="rounded-3xl bg-gradient-to-br from-[#0494f4]/10 via-transparent to-[#7c5cff]/10 p-6 mb-6">
                       <h1 className="text-2xl font-black tracking-tight">What should we build today?</h1>
                       <p className="mt-1 text-sm text-zinc-500">
-                        Ask anything — code, writing, planning or analysis. Your Bansify account keeps the history.
+                        Ask anything - code, writing, planning or analysis. Your Bansify account keeps the history.
                       </p>
                       <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2">
                         {SUGGESTIONS.map((s) => (

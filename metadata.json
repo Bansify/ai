@@ -1,5 +1,5 @@
 {
   "name": "Bansify AI",
-  "description": "Bansify AI — Web & Android AI clients powered by a single Cloudflare Worker.",
+  "description": "Bansify AI - Web & Android AI clients powered by a single Cloudflare Worker.",
   "requestFramePermissions": []
 }

@@ -3,7 +3,7 @@
 //
 // Copied from Bansify Mail (`src/services/accountMenu.ts`) on purpose: the sheet
 // is Accounts-hosted, so the only thing each app supplies is this mapping. Mail's
-// shape is the contract the widget expects — the previous AI code passed a
+// shape is the contract the widget expects - the previous AI code passed a
 // different set of options (appDomain / accountsApiOrigin / manageAccountHref and
 // no handlers), which is why the sheet never opened at all.
 //

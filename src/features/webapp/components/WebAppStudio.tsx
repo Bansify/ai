@@ -326,7 +326,7 @@ export default function WebAppStudio({ accentColor, isMobile, onToggleSidebar, o
         "File: server.js\n```javascript\n...\n```\n" +
         "File: database.json\n```json\n...\n```\n" +
         "File: index.html\n```html\n...\n```\n\n" +
-        "Ensure realistic Express middleware, robust validation logic, accurate mock schemas in database.json, and thorough log outputs. Do not write short snippets — write the full compilable file contents so the server runs flawlessly!";
+        "Ensure realistic Express middleware, robust validation logic, accurate mock schemas in database.json, and thorough log outputs. Do not write short snippets - write the full compilable file contents so the server runs flawlessly!";
 
       const messages = [
         {

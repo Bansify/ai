@@ -38,7 +38,7 @@ const LibraryView: React.FC<{ onUse: (prompt: string) => void }> = ({ onUse }) =
     try {
       localStorage.setItem(KEY, JSON.stringify(next));
     } catch {
-      /* storage disabled — the list simply resets next time */
+      /* storage disabled - the list simply resets next time */
     }
   };
 

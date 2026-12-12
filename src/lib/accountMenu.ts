@@ -1,5 +1,5 @@
 /**
- * The Bansify account menu — the same overlay Mail, Drive and the website open.
+ * The Bansify account menu - the same overlay Mail, Drive and the website open.
  * It is a small script served by the accounts app; we preload it so the first click
  * is instant, then hand it the session we already have.
  */
