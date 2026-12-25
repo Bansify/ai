@@ -62,13 +62,6 @@ const PROVIDER_LABELS: Record<string, string> = {
   sarvam: 'Sarvam AI (paid)',
 };
 
-const SUGGESTIONS = [
-  { title: 'Explain a codebase', body: 'Paste a repo and ask how the pieces fit together.' },
-  { title: 'Write it better', body: 'Turn rough notes into a clean, readable draft.' },
-  { title: 'Debug with me', body: 'Describe a failure and work towards the cause.' },
-  { title: 'Plan a launch', body: 'Break a big goal into a week of small steps.' },
-];
-
 /** The website's five-card layout: panel, search pill, content, social card, dock. */
 export const BansifyShell: React.FC<BansifyShellProps> = ({ user, themeMode, onToggleTheme, onLogout, accountHref, session }) => {
   const [section, setSection] = useState<Section>('chat');
@@ -80,6 +73,8 @@ export const BansifyShell: React.FC<BansifyShellProps> = ({ user, themeMode, onT
   const [catalog, setCatalog] = useState<WorkerModel[]>([]);
   const [query, setQuery] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
+  const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
+  const [draftPrompt, setDraftPrompt] = useState<{ id: number; text: string } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -129,15 +124,9 @@ export const BansifyShell: React.FC<BansifyShellProps> = ({ user, themeMode, onT
   const openPane = (item: RailItem) =>
     setPanes((list) => (list.some((p) => p.id === item.id) ? list : [...list, item].slice(-2)));
 
-  const usePrompt = async (prompt: string) => {
-    try {
-      await navigator.clipboard.writeText(prompt);
-      setNotice('Prompt copied - paste it into the composer.');
-    } catch {
-      setNotice(`Copy this prompt into the composer: ${prompt.slice(0, 80)}`);
-    }
+  const usePrompt = (prompt: string) => {
+    setDraftPrompt({ id: Date.now(), text: prompt });
     setSection('chat');
-    window.setTimeout(() => setNotice(null), 5000);
   };
 
   const panel = (drawer: boolean) => (
@@ -199,6 +188,9 @@ export const BansifyShell: React.FC<BansifyShellProps> = ({ user, themeMode, onT
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && query.trim()) setSection('history');
+                }}
                 placeholder="Search chats"
                 className="flex-1 min-w-0 bg-transparent outline-none text-[13px] placeholder:text-zinc-400"
               />
@@ -226,6 +218,9 @@ export const BansifyShell: React.FC<BansifyShellProps> = ({ user, themeMode, onT
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && query.trim()) setSection('history');
+                }}
                 placeholder="Search chats"
                 className="flex-1 min-w-0 bg-transparent outline-none text-[13px] placeholder:text-zinc-400"
               />
@@ -300,27 +295,21 @@ export const BansifyShell: React.FC<BansifyShellProps> = ({ user, themeMode, onT
 
             <div className="flex-1 min-h-0 overflow-hidden">
               {section === 'chat' && (
-                <div className="h-full overflow-y-auto">
-                  <div className="mx-auto max-w-3xl px-4 py-6">
-                    <div className="rounded-3xl bg-gradient-to-br from-[#0494f4]/10 via-transparent to-[#7c5cff]/10 p-6 mb-6">
-                      <h1 className="text-2xl font-black tracking-tight">What should we build today?</h1>
-                      <p className="mt-1 text-sm text-zinc-500">
-                        Ask anything - code, writing, planning or analysis. Your Bansify account keeps the history.
-                      </p>
-                      <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        {SUGGESTIONS.map((s) => (
-                          <div key={s.title} className="rounded-2xl border border-neutral-200 dark:border-[#333333] p-3">
-                            <p className="text-[13px] font-semibold">{s.title}</p>
-                            <p className="mt-0.5 text-[12px] text-zinc-500">{s.body}</p>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                    <ChatV2 selectedModel={model} />
-                  </div>
-                </div>
+                <ChatV2
+                  selectedModel={model}
+                  requestedConversationId={activeConversationId}
+                  draftPrompt={draftPrompt}
+                />
               )}
-              {section === 'history' && <HistoryView onResume={() => setSection('chat')} />}
+              {section === 'history' && (
+                <HistoryView
+                  searchQuery={query}
+                  onResume={(id) => {
+                    setActiveConversationId(id);
+                    setSection('chat');
+                  }}
+                />
+              )}
               {section === 'models' && <ModelsView selected={model} onSelect={setModel} />}
               {section === 'studio' && (
                 <div className="h-full overflow-y-auto p-4 space-y-3">

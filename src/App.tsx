@@ -14,7 +14,7 @@ import { getAppModels, saveAppModels, AIModel } from "./utils/modelRegistry";
 
 import { BansifyShell, type ShellUser } from "./ui/BansifyShell";
 import LoginScreen from "./components/LoginScreen";
-import { fetchBansifySession, type BansifySession } from "./lib/bansifySession";
+import { fetchBansifySession, signOutBansifySession, type BansifySession } from "./lib/bansifySession";
 import { preloadAccountMenu } from "./lib/accountMenu";
 import SplashScreen from "./components/SplashScreen";
 import { SettingsView } from "./features/settings";
@@ -734,7 +734,11 @@ export default function App() {
             desktopMode={desktopMode}
             onDesktopModeChange={handleDesktopModeChange}
             token={token}
-            onLogout={logout}
+            onLogout={() => {
+              logout();
+              setBansifySession(null);
+              signOutBansifySession();
+            }}
             disconnectGitHub={disconnectGitHub}
             onClearAppData={handleClearAppData}
             user={user}
@@ -751,7 +755,11 @@ export default function App() {
             user={(bansifySession?.user as ShellUser | null) ?? (user as ShellUser | null)}
             themeMode={isDarkActive ? 'dark' : 'light'}
             onToggleTheme={() => handleThemeModeChange(isDarkActive ? 'light' : 'dark')}
-            onLogout={logout}
+            onLogout={() => {
+              logout();
+              setBansifySession(null);
+              signOutBansifySession();
+            }}
             accountHref="https://accounts.bansify.com/account"
             models={Array.isArray(appModels) ? appModels.map((m: any) => (typeof m === 'string' ? m : m?.id ?? m?.name)).filter(Boolean) : undefined}
           />

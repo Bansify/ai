@@ -45,6 +45,20 @@ const CROSS_ORIGIN_CANDIDATES = [
 
 const EMPTY: BansifySession = { authenticated: false, user: null, accounts: [], activeId: null, authuser: 0 };
 
+/** Read the active account slot from `?authuser=N` or `/u/N/`. */
+export function getAuthuserIndex(): number {
+  if (typeof window === 'undefined') return 0;
+  try {
+    const param = new URLSearchParams(window.location.search).get('authuser');
+    if (param !== null && /^\d+$/.test(param)) return Number(param);
+    const match = window.location.pathname.match(/^\/u\/(\d+)(?:\/|$)/);
+    if (match) return Number(match[1]);
+  } catch {
+    // ignore URL parse failures
+  }
+  return 0;
+}
+
 interface MeResponse {
   authenticated?: boolean;
   user?: {
@@ -57,11 +71,15 @@ interface MeResponse {
 }
 
 async function readSameOrigin(): Promise<BansifySession | null> {
+  const authuser = getAuthuserIndex();
   try {
     const res = await fetch(SAME_ORIGIN_CANDIDATE, {
       credentials: 'include',
       cache: 'no-store',
-      headers: { Accept: 'application/json' },
+      headers: {
+        Accept: 'application/json',
+        'X-Gothwad-Authuser': String(authuser),
+      },
     });
     const type = (res.headers.get('content-type') || '').toLowerCase();
     if (!type.includes('application/json')) return null;
@@ -84,7 +102,7 @@ async function readSameOrigin(): Promise<BansifySession | null> {
       user,
       accounts: [user],
       activeId: user.id ?? null,
-      authuser: 0,
+      authuser,
     };
   } catch {
     // Network error: let the cross-origin fallback try, then give up signed out.
@@ -93,9 +111,17 @@ async function readSameOrigin(): Promise<BansifySession | null> {
 }
 
 async function readCrossOrigin(): Promise<BansifySession> {
+  const authuser = getAuthuserIndex();
   for (const url of CROSS_ORIGIN_CANDIDATES) {
     try {
-      const res = await fetch(url, { credentials: 'include', cache: 'no-store', headers: { Accept: 'application/json' } });
+      const res = await fetch(url, {
+        credentials: 'include',
+        cache: 'no-store',
+        headers: {
+          Accept: 'application/json',
+          'X-Gothwad-Authuser': String(authuser),
+        },
+      });
       const type = (res.headers.get('content-type') || '').toLowerCase();
       if (!type.includes('application/json')) continue;
       const data = (await res.json().catch(() => null)) as
@@ -108,7 +134,7 @@ async function readCrossOrigin(): Promise<BansifySession> {
           user: (data.user as BansifyUser) ?? null,
           accounts: (data.accounts as BansifyUser[]) ?? [],
           activeId: (data.activeId as string) ?? null,
-          authuser: typeof data.authuser === 'number' ? data.authuser : 0,
+          authuser: typeof data.authuser === 'number' ? data.authuser : authuser,
         };
       }
       // A real "not signed in" answer: stop here.
@@ -127,3 +153,10 @@ export async function fetchBansifySession(): Promise<BansifySession> {
 }
 
 export const ACCOUNTS_WEB_ORIGIN = 'https://accounts.bansify.com';
+
+/** Sign out of the shared `.bansify.com` Accounts session and return here. */
+export function signOutBansifySession(): void {
+  if (typeof window === 'undefined') return;
+  const continueUrl = window.location.origin;
+  window.location.assign(`${ACCOUNTS_WEB_ORIGIN}/logout?continue=${encodeURIComponent(continueUrl)}`);
+}

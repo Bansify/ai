@@ -21,7 +21,15 @@ const SUGGESTIONS = [
   { title: 'Debug an error', body: 'Describe a failure, find the cause.', prompt: 'Here is an error I am seeing. Help me find the root cause:\n\n' },
 ];
 
-export default function ChatV2({ selectedModel }: { selectedModel?: string }) {
+export default function ChatV2({
+  selectedModel,
+  requestedConversationId,
+  draftPrompt,
+}: {
+  selectedModel?: string;
+  requestedConversationId?: string | null;
+  draftPrompt?: { id: number; text: string } | null;
+}) {
   const [messages, setMessages] = useState<UiMessage[]>([]);
   const [input, setInput] = useState('');
   const [streaming, setStreaming] = useState(false);
@@ -37,9 +45,13 @@ export default function ChatV2({ selectedModel }: { selectedModel?: string }) {
     let cancelled = false;
     (async () => {
       try {
-        const list = await listConversations();
-        if (cancelled || list.length === 0) return;
-        const detail = await getConversation(list[0].id);
+        let targetId = requestedConversationId ?? null;
+        if (!targetId) {
+          const list = await listConversations();
+          if (cancelled || list.length === 0) return;
+          targetId = list[0].id;
+        }
+        const detail = await getConversation(targetId);
         if (cancelled) return;
         setConversationId(detail.conversation.id);
         setMessages(
@@ -52,7 +64,13 @@ export default function ChatV2({ selectedModel }: { selectedModel?: string }) {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [requestedConversationId]);
+
+  useEffect(() => {
+    if (!draftPrompt) return;
+    setInput(draftPrompt.text);
+    inputRef.current?.focus();
+  }, [draftPrompt]);
 
   // Keep the newest turn in view while it streams.
   useEffect(() => {
@@ -126,6 +144,9 @@ export default function ChatV2({ selectedModel }: { selectedModel?: string }) {
         );
       }
     } finally {
+      setMessages((prev) =>
+        prev.filter((m) => !(m.id === assistantId && m.content.trim().length === 0))
+      );
       setStreaming(false);
       abortRef.current = null;
     }

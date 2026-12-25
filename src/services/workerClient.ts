@@ -10,12 +10,21 @@
  * `VITE_WORKER_URL` still overrides the base for a local Worker
  * (`http://127.0.0.1:8787`) or a separate host.
  */
+import { getAuthuserIndex } from '../lib/bansifySession';
+
 const WORKER_BASE = (
   (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_WORKER_URL || '/api'
 ).replace(/\/+$/, '');
 
 /** The cookie session is what signs the website in, so every call sends it. */
 const REQUEST_OPTIONS: RequestInit = { credentials: 'include' };
+
+function authHeaders(extra?: Record<string, string>): Record<string, string> {
+  return {
+    'X-Gothwad-Authuser': String(getAuthuserIndex()),
+    ...extra,
+  };
+}
 
 export interface WorkerModel {
   id: string;
@@ -76,21 +85,21 @@ async function readError(res: Response): Promise<Error> {
 
 /** Who is signed in? Returns null instead of throwing when nobody is. */
 export async function fetchMe(): Promise<MeResult | null> {
-  const res = await fetch(`${WORKER_BASE}/v1/me`, { ...REQUEST_OPTIONS, headers: { Accept: 'application/json' } });
+  const res = await fetch(`${WORKER_BASE}/v1/me`, { ...REQUEST_OPTIONS, headers: authHeaders({ Accept: 'application/json' }) });
   if (res.status === 401) return null;
   if (!res.ok) throw await readError(res);
   return (await res.json()) as MeResult;
 }
 
 export async function fetchModels(): Promise<WorkerModel[]> {
-  const res = await fetch(`${WORKER_BASE}/v1/models`, { ...REQUEST_OPTIONS, headers: { Accept: 'application/json' } });
+  const res = await fetch(`${WORKER_BASE}/v1/models`, { ...REQUEST_OPTIONS, headers: authHeaders({ Accept: 'application/json' }) });
   if (!res.ok) throw await readError(res);
   const data = (await res.json()) as { models: WorkerModel[] };
   return data.models ?? [];
 }
 
 export async function fetchProviders(): Promise<WorkerProvider[]> {
-  const res = await fetch(`${WORKER_BASE}/v1/providers`, { ...REQUEST_OPTIONS, headers: { Accept: 'application/json' } });
+  const res = await fetch(`${WORKER_BASE}/v1/providers`, { ...REQUEST_OPTIONS, headers: authHeaders({ Accept: 'application/json' }) });
   if (!res.ok) throw await readError(res);
   const data = (await res.json()) as { providers: WorkerProvider[] };
   return data.providers ?? [];
@@ -101,7 +110,7 @@ export async function fetchProviders(): Promise<WorkerProvider[]> {
 // show the same threads for the same account.
 
 export async function listConversations(): Promise<RemoteConversation[]> {
-  const res = await fetch(`${WORKER_BASE}/v1/conversations`, { ...REQUEST_OPTIONS, headers: { Accept: 'application/json' } });
+  const res = await fetch(`${WORKER_BASE}/v1/conversations`, { ...REQUEST_OPTIONS, headers: authHeaders({ Accept: 'application/json' }) });
   if (!res.ok) throw await readError(res);
   const data = (await res.json()) as { conversations: RemoteConversation[] };
   return data.conversations ?? [];
@@ -112,7 +121,7 @@ export async function getConversation(
 ): Promise<{ conversation: RemoteConversation; messages: RemoteMessage[] }> {
   const res = await fetch(`${WORKER_BASE}/v1/conversations/${encodeURIComponent(id)}`, {
     ...REQUEST_OPTIONS,
-    headers: { Accept: 'application/json' },
+    headers: authHeaders({ Accept: 'application/json' }),
   });
   if (!res.ok) throw await readError(res);
   return (await res.json()) as { conversation: RemoteConversation; messages: RemoteMessage[] };
@@ -122,7 +131,7 @@ export async function renameConversation(id: string, title: string): Promise<voi
   const res = await fetch(`${WORKER_BASE}/v1/conversations/${encodeURIComponent(id)}`, {
     ...REQUEST_OPTIONS,
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
+    headers: authHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify({ title }),
   });
   if (!res.ok) throw await readError(res);
@@ -132,6 +141,7 @@ export async function deleteConversation(id: string): Promise<void> {
   const res = await fetch(`${WORKER_BASE}/v1/conversations/${encodeURIComponent(id)}`, {
     ...REQUEST_OPTIONS,
     method: 'DELETE',
+    headers: authHeaders(),
   });
   if (!res.ok) throw await readError(res);
 }
@@ -149,7 +159,7 @@ export async function streamChat(params: {
   const res = await fetch(`${WORKER_BASE}/v1/chat`, {
     ...REQUEST_OPTIONS,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: authHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify({
       messages: params.messages,
       model: params.model,

@@ -9,13 +9,22 @@ import {
 } from '../../services/workerClient';
 
 /** Saved conversations from D1: search, read, resume and delete. */
-const HistoryView: React.FC<{ onResume: (id: string) => void }> = ({ onResume }) => {
+const HistoryView: React.FC<{ onResume: (id: string) => void; searchQuery?: string }> = ({
+  onResume,
+  searchQuery,
+}) => {
   const [items, setItems] = useState<RemoteConversation[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(searchQuery ?? '');
   const [openId, setOpenId] = useState<string | null>(null);
   const [messages, setMessages] = useState<RemoteMessage[]>([]);
+
+  useEffect(() => {
+    if (typeof searchQuery === 'string') {
+      setQuery(searchQuery);
+    }
+  }, [searchQuery]);
 
   const load = async () => {
     setLoading(true);
