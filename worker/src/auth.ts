@@ -41,12 +41,37 @@ interface OAuthUserInfoBody {
 
 interface SessionMeBody {
   authenticated?: unknown;
+  activeId?: unknown;
+  authuser?: unknown;
+  accounts?: unknown;
   user?: {
     id?: unknown;
     username?: unknown;
     email?: unknown;
     name?: unknown;
+    firstName?: unknown;
+    lastName?: unknown;
+    avatarUrl?: unknown;
   } | null;
+}
+
+export interface AccountSummary {
+  id: string;
+  authuser: number;
+  username: string;
+  name?: string | null;
+  firstName?: string;
+  lastName?: string;
+  email?: string | null;
+  avatarUrl?: string | null;
+  accountUrl?: string;
+}
+
+export interface SessionResolution {
+  user: AiUser;
+  accounts: AccountSummary[];
+  activeId: string | null;
+  authuser: number;
 }
 
 function textOrNull(value: unknown): string | null {
@@ -65,26 +90,26 @@ export function bearerToken(request: Request): string | null {
   return token ? token : null;
 }
 
-async function readCached(env: Env, key: string): Promise<AiUser | null> {
+async function readCached<T>(env: Env, key: string): Promise<T | null> {
   const cached = await env.CACHE.get(key).catch(() => null);
   if (!cached) return null;
   try {
-    const parsed = JSON.parse(cached) as AiUser;
-    if (parsed && typeof parsed.id === 'string' && parsed.id) return parsed;
+    const parsed = JSON.parse(cached) as T;
+    if (parsed && typeof parsed === 'object') return parsed;
   } catch {
     // fall through and re-resolve
   }
   return null;
 }
 
-async function writeCached(env: Env, key: string, user: AiUser): Promise<void> {
-  await env.CACHE.put(key, JSON.stringify(user), { expirationTtl: TOKEN_TTL_SECONDS }).catch(() => undefined);
+async function writeCached(env: Env, key: string, value: unknown): Promise<void> {
+  await env.CACHE.put(key, JSON.stringify(value), { expirationTtl: TOKEN_TTL_SECONDS }).catch(() => undefined);
 }
 
 async function resolveBearer(token: string, env: Env): Promise<AiUser | null> {
   const cacheKey = `token:${await sha256Hex(token)}`;
-  const cached = await readCached(env, cacheKey);
-  if (cached) return cached;
+  const cached = await readCached<AiUser>(env, cacheKey);
+  if (cached && typeof cached.id === 'string' && cached.id) return cached;
 
   let res: Response;
   try {
@@ -140,17 +165,80 @@ export function takeRotatedCookies(request: Request): string[] {
   return list ?? [];
 }
 
-async function resolveCookie(request: Request, env: Env): Promise<AiUser | null> {
+function normalizeAccounts(
+  rawAccounts: unknown,
+  fallbackUser: AiUser,
+  fallbackAuthuser: number,
+  fallbackAvatar: string | null
+): AccountSummary[] {
+  if (!Array.isArray(rawAccounts)) {
+    return [
+      {
+        id: fallbackUser.id,
+        authuser: fallbackAuthuser,
+        username: fallbackUser.username,
+        name: fallbackUser.name ?? null,
+        email: fallbackUser.email ?? null,
+        avatarUrl: fallbackAvatar,
+      },
+    ];
+  }
+
+  const parsed: AccountSummary[] = [];
+  for (const entry of rawAccounts) {
+    if (!entry || typeof entry !== 'object') continue;
+    const item = entry as Record<string, unknown>;
+    const username = textOrNull(item.username);
+    const id = textOrNull(item.id) ?? username;
+    if (!username || !id) continue;
+    const firstName = textOrNull(item.firstName) ?? '';
+    const lastName = textOrNull(item.lastName) ?? '';
+    const combinedName = textOrNull(item.name) ?? ([firstName, lastName].filter(Boolean).join(' ') || null);
+    const rawIndex = typeof item.authuser === 'number' && Number.isInteger(item.authuser) ? item.authuser : parsed.length;
+    parsed.push({
+      id,
+      authuser: rawIndex,
+      username,
+      name: combinedName,
+      ...(firstName ? { firstName } : {}),
+      ...(lastName ? { lastName } : {}),
+      email: textOrNull(item.email),
+      avatarUrl: textOrNull(item.avatarUrl),
+      ...(textOrNull(item.accountUrl) ? { accountUrl: textOrNull(item.accountUrl)! } : {}),
+    });
+  }
+
+  if (parsed.length === 0) {
+    return [
+      {
+        id: fallbackUser.id,
+        authuser: fallbackAuthuser,
+        username: fallbackUser.username,
+        name: fallbackUser.name ?? null,
+        email: fallbackUser.email ?? null,
+        avatarUrl: fallbackAvatar,
+      },
+    ];
+  }
+
+  parsed.sort((a, b) => a.authuser - b.authuser);
+  return parsed;
+}
+
+async function resolveCookieSession(request: Request, env: Env): Promise<SessionResolution | null> {
   const cookie = request.headers.get('cookie');
   if (!cookie) return null;
 
   const selector = request.headers.get('x-gothwad-authuser') ?? request.headers.get('x-bansify-authuser');
-  const cacheKey = `cookie:${await sha256Hex(`${selector ?? ''}|${cookie}`)}`;
-  const cached = await readCached(env, cacheKey);
-  if (cached) return cached;
+  const cacheKey = `cookie_v2:${await sha256Hex(`${selector ?? ''}|${cookie}`)}`;
+  const cached = await readCached<SessionResolution>(env, cacheKey);
+  if (cached?.user?.id) return cached;
 
   const headers: Record<string, string> = { cookie, accept: 'application/json' };
-  if (selector) headers['x-gothwad-authuser'] = selector;
+  if (selector) {
+    headers['x-gothwad-authuser'] = selector;
+    headers['x-bansify-authuser'] = selector;
+  }
 
   let res: Response;
   try {
@@ -173,15 +261,62 @@ async function resolveCookie(request: Request, env: Env): Promise<AiUser | null>
   const username = textOrNull(body.user.username);
   if (!username) return null;
 
+  const avatarUrl = textOrNull(body.user.avatarUrl);
+  const firstName = textOrNull(body.user.firstName);
+  const lastName = textOrNull(body.user.lastName);
+  const fullName = textOrNull(body.user.name) ?? ([firstName, lastName].filter(Boolean).join(' ') || undefined);
+
   const user: AiUser = {
     id: textOrNull(body.user.id) ?? username,
     username,
     email: textOrNull(body.user.email) ?? undefined,
-    name: textOrNull(body.user.name) ?? undefined,
+    name: fullName,
     clientId: 'gothwad-ai',
   };
-  await writeCached(env, cacheKey, user);
-  return user;
+
+  const parsedAuthuser =
+    typeof body.authuser === 'number' && Number.isInteger(body.authuser)
+      ? body.authuser
+      : selector && /^\d+$/.test(selector)
+        ? Number(selector)
+        : 0;
+  const accounts = normalizeAccounts(body.accounts, user, parsedAuthuser, avatarUrl);
+  const activeId = textOrNull(body.activeId) ?? accounts[0]?.id ?? user.id;
+
+  const session: SessionResolution = {
+    user,
+    accounts,
+    activeId,
+    authuser: parsedAuthuser,
+  };
+  await writeCached(env, cacheKey, session);
+  return session;
+}
+
+/**
+ * Resolves the caller's full Bansify session (active user + all signed-in accounts).
+ */
+export async function resolveSession(request: Request, env: Env): Promise<SessionResolution | null> {
+  const token = bearerToken(request);
+  if (token) {
+    const user = await resolveBearer(token, env);
+    if (!user) return null;
+    return {
+      user,
+      accounts: [
+        {
+          id: user.id,
+          authuser: 0,
+          username: user.username,
+          name: user.name ?? null,
+          email: user.email ?? null,
+        },
+      ],
+      activeId: user.id,
+      authuser: 0,
+    };
+  }
+  return resolveCookieSession(request, env);
 }
 
 /**
@@ -191,9 +326,47 @@ async function resolveCookie(request: Request, env: Env): Promise<AiUser | null>
  * and the routes decide for themselves whether identity is required.
  */
 export async function resolveUser(request: Request, env: Env): Promise<AiUser | null> {
-  const token = bearerToken(request);
-  if (token) return resolveBearer(token, env);
-  return resolveCookie(request, env);
+  const session = await resolveSession(request, env);
+  return session?.user ?? null;
+}
+
+/** Signs out one account slot (`a`..`f`) via Bansify Accounts and forwards rotated cookies. */
+export async function signOutAccountSlot(
+  request: Request,
+  env: Env,
+  slotId: string
+): Promise<{ ok: boolean; status: number; body: Record<string, unknown> }> {
+  const cookie = request.headers.get('cookie');
+  if (!cookie) {
+    return { ok: false, status: 401, body: { error: 'Not signed in' } };
+  }
+  const headers: Record<string, string> = {
+    cookie,
+    accept: 'application/json',
+    'content-type': 'application/json',
+  };
+  const origin = request.headers.get('origin');
+  if (origin) headers.origin = origin;
+
+  let res: Response;
+  try {
+    res = await fetch(`${accountsBase(env)}/api/auth/accounts/${encodeURIComponent(slotId)}/signout`, {
+      method: 'POST',
+      headers,
+      body: '{}',
+    });
+  } catch {
+    return { ok: false, status: 503, body: { error: 'Accounts is not reachable right now.' } };
+  }
+
+  const headersWithCookies = res.headers as Headers & { getSetCookie?: () => string[] };
+  const setCookies = typeof headersWithCookies.getSetCookie === 'function' ? headersWithCookies.getSetCookie() : [];
+  const rotated = setCookies.filter((value: string) => SESSION_COOKIE.test(value));
+  if (rotated.length > 0) rotatedCookies.set(request, rotated);
+
+  await forgetCaller(request, env);
+  const body = ((await res.json().catch(() => ({}))) ?? {}) as Record<string, unknown>;
+  return { ok: res.ok, status: res.status, body };
 }
 
 /** Forgets a cached answer (used when Accounts reports the caller signed out). */
@@ -206,7 +379,10 @@ export async function forgetCaller(request: Request, env: Env): Promise<void> {
   const cookie = request.headers.get('cookie');
   if (!cookie) return;
   const selector = request.headers.get('x-gothwad-authuser') ?? request.headers.get('x-bansify-authuser');
-  await env.CACHE.delete(`cookie:${await sha256Hex(`${selector ?? ''}|${cookie}`)}`).catch(() => undefined);
+  await Promise.all([
+    env.CACHE.delete(`cookie:${await sha256Hex(`${selector ?? ''}|${cookie}`)}`).catch(() => undefined),
+    env.CACHE.delete(`cookie_v2:${await sha256Hex(`${selector ?? ''}|${cookie}`)}`).catch(() => undefined),
+  ]);
 }
 
 export { ACCEPTED_CLIENT_IDS };

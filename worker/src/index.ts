@@ -3,7 +3,7 @@ import { buildSystemPrompt, trimMessages } from './prompt.ts';
 import { openProviderStream, ProviderError } from './providers.ts';
 import { getNextUtcReset, getUtcDay, markDegraded, rankProviders, recordUsage } from './scheduler.ts';
 import { checkRateLimit, createGuestToken, getCachedAnswer, setCachedAnswer, sha256Hex } from './cache.ts';
-import { resolveUser, takeRotatedCookies } from './auth.ts';
+import { resolveSession, resolveUser, signOutAccountSlot, takeRotatedCookies } from './auth.ts';
 import { probeProvider } from './diag.ts';
 import {
   appendMessage,
@@ -220,14 +220,23 @@ export async function handleRequest(
   // Who am I? The web app and the Android app both call this right after sign-in
   // to prove the token works before they show the chat screen.
   if (request.method === 'GET' && path === '/v1/me') {
-    const user = await resolveUser(request, env);
-    if (!user) return jsonResponse({ authenticated: false }, 401);
+    const session = await resolveSession(request, env);
+    if (!session) return jsonResponse({ authenticated: false }, 401);
     return jsonResponse({
       authenticated: true,
-      user,
+      user: session.user,
+      accounts: session.accounts,
+      activeId: session.activeId,
+      authuser: session.authuser,
       limits: { daily_requests: AUTHED_DAILY_LIMIT },
       reset_at: getNextUtcReset(),
     });
+  }
+
+  const slotSignOutMatch = path.match(/^\/v1\/accounts\/([a-f])\/signout$/);
+  if (request.method === 'POST' && slotSignOutMatch) {
+    const result = await signOutAccountSlot(request, env, slotSignOutMatch[1]);
+    return jsonResponse(result.body, result.status);
   }
 
   if (request.method === 'POST' && path === '/v1/feedback') {

@@ -26,7 +26,7 @@ import {
   preloadAccountWidget,
 } from '../services/accountWidget';
 import { buildAccountMenu, type MenuAccount, type MenuUser } from '../services/accountMenu';
-import { ACCOUNTS_WEB_ORIGIN, type BansifySession } from '../lib/bansifySession';
+import { ACCOUNTS_WEB_ORIGIN, signOutAccountSlot, type BansifySession } from '../lib/bansifySession';
 
 export interface AccountSheetProps {
   isOpen: boolean;
@@ -56,7 +56,7 @@ function toMenuAccounts(session: BansifySession | null): MenuAccount[] {
   const list = session?.accounts?.length ? session.accounts : session?.user ? [session.user] : [];
   return list.map((account, index) => ({
     id: account.id || account.username || `account-${index}`,
-    authuser: index,
+    authuser: typeof account.authuser === 'number' && Number.isInteger(account.authuser) ? account.authuser : index,
     username: account.username || 'user',
     name: account.name ?? null,
     email: account.email ?? null,
@@ -84,16 +84,20 @@ export const AccountSheet: React.FC<AccountSheetProps> = ({
 
   const open = useCallback(async () => {
     const accounts = toMenuAccounts(session);
-    const activeIndex = Math.max(
-      accounts.findIndex((account) => account.id === session?.activeId),
-      0
+    const matchedIndex = accounts.findIndex(
+      (account) =>
+        (session?.activeId && account.id === session.activeId) ||
+        account.authuser === session?.authuser ||
+        (session?.user?.username && account.username === session.user.username)
     );
+    const activeIndex = Math.max(matchedIndex, 0);
+    const activeAuthuser = accounts[activeIndex]?.authuser ?? session?.authuser ?? 0;
 
     const { state, opts } = buildAccountMenu({
       user: toMenuUser(session),
       accounts,
       activeId: accounts[activeIndex]?.id ?? null,
-      authuser: activeIndex,
+      authuser: activeAuthuser,
       theme,
       accountsWebOrigin: ORIGIN,
       href: window.location.href,
@@ -112,6 +116,10 @@ export const AccountSheet: React.FC<AccountSheetProps> = ({
         },
       ],
       handlers: {
+        onSignOutAccount: (slotId) => {
+          onClose();
+          void signOutAccountSlot(slotId);
+        },
         onSignOutAll: () => {
           onClose();
           onSignOut();

@@ -19,8 +19,11 @@
 
 export interface BansifyUser {
   id?: string;
+  authuser?: number;
   username?: string;
   name?: string;
+  firstName?: string;
+  lastName?: string;
   email?: string;
   avatarUrl?: string | null;
   avatar_url?: string | null;
@@ -61,11 +64,16 @@ export function getAuthuserIndex(): number {
 
 interface MeResponse {
   authenticated?: boolean;
+  activeId?: string | null;
+  authuser?: number;
+  accounts?: BansifyUser[];
   user?: {
     id?: string;
     username?: string;
     email?: string | null;
     name?: string | null;
+    firstName?: string | null;
+    lastName?: string | null;
     avatarUrl?: string | null;
   } | null;
 }
@@ -94,15 +102,22 @@ async function readSameOrigin(): Promise<BansifySession | null> {
       id: body.user.id,
       username: body.user.username,
       name: body.user.name ?? undefined,
+      firstName: body.user.firstName ?? undefined,
+      lastName: body.user.lastName ?? undefined,
       email: body.user.email ?? undefined,
       avatarUrl: body.user.avatarUrl ?? null,
     };
+    const resolvedAuthuser = typeof body.authuser === 'number' ? body.authuser : authuser;
+    const accounts =
+      Array.isArray(body.accounts) && body.accounts.length > 0
+        ? body.accounts
+        : [user];
     return {
       authenticated: true,
       user,
-      accounts: [user],
-      activeId: user.id ?? null,
-      authuser,
+      accounts,
+      activeId: body.activeId ?? user.id ?? null,
+      authuser: resolvedAuthuser,
     };
   } catch {
     // Network error: let the cross-origin fallback try, then give up signed out.
@@ -159,4 +174,21 @@ export function signOutBansifySession(): void {
   if (typeof window === 'undefined') return;
   const continueUrl = window.location.origin;
   window.location.assign(`${ACCOUNTS_WEB_ORIGIN}/logout?continue=${encodeURIComponent(continueUrl)}`);
+}
+
+/** Sign out a single account slot (`a`..`f`) via our worker proxy, then reload. */
+export async function signOutAccountSlot(slotId: string): Promise<void> {
+  try {
+    await fetch(`/api/v1/accounts/${encodeURIComponent(slotId)}/signout`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Gothwad-Authuser': String(getAuthuserIndex()),
+      },
+      body: '{}',
+    });
+  } finally {
+    window.location.assign('/u/0/');
+  }
 }
