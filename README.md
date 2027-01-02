@@ -34,3 +34,15 @@ npm run lint
 npm test
 npm run dev
 ```
+
+## UI Design System & Typography
+
+- Aligned with **Bansify Accounts** (`accounts.bansify.com`) and **Bansify Pay** (`pay.bansify.com`) Material 3 Expressive design tokens (`#121118` dark canvas / `#f7f5fa` light canvas, `#4b46c8` primary container, `#c2c0ff` dark accent, scallop seal icons, pill navigation, rounded sticky drawer & topbar).
+- Single unified font across the entire app: **Space Grotesk** (`400`, `500`, `600`, `700`), matching Bansify Accounts.
+
+## AI Studio Preview / Demo Mode
+
+- `src/lib/demoMode.ts` provides a strictly isolated preview mode (sample session, models, providers, history, and simulated streaming chat) so the complete workspace UI is visible in AI Studio and local development (`*.run.app`, `localhost`, `127.0.0.1`, Vite `DEV`).
+- **Zero production impact**: `isDemoMode()` and `isDemoHostEligible()` unconditionally return `false` on `bansify.com` and `*.bansify.com` hosts, with no override possible.
+- You can toggle between preview mode and the real sign-in screen directly inside AI Studio via `?demo=0` / `?demo=1` or the in-app **Preview mode · Sign-in screen** control.
+

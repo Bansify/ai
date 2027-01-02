@@ -17,7 +17,7 @@
 // a cached copy can never be stale.
 // =============================================================================
 
-const CACHE_NAME = 'bansify-ai-v2';
+const CACHE_NAME = 'bansify-ai-v3';
 
 const PRECACHE = [
   '/manifest.json',
@@ -57,8 +57,13 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
 
-  // Rule 1: the API is never cached, never replayed.
-  if (url.pathname.startsWith('/api/')) return;
+  // Rule 1: the API and Vite dev modules are never cached, never replayed.
+  if (
+    url.pathname.startsWith('/api/') ||
+    url.pathname.startsWith('/src/') ||
+    url.pathname.startsWith('/@') ||
+    url.pathname.startsWith('/node_modules/')
+  ) return;
 
   // Rule 2: a page load always asks the network first.
   if (request.mode === 'navigate') {

@@ -1,14 +1,17 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Bansify AI</title>
     <meta name="description" content="Bansify AI is a free AI chat and coding workspace: chat with leading AI models, edit code and preview apps, all from one Bansify account." />
     <meta property="og:title" content="Bansify AI" />
     <meta property="og:description" content="Bansify AI is a free AI chat and coding workspace: chat with leading AI models, edit code and preview apps, all from one Bansify account." />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://ai.bansify.com/" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
     
     <script>
       // Gracefully capture and suppress benign iframe / developer environment errors
@@ -79,7 +82,7 @@
     <link rel="manifest" href="/manifest.json" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <meta name="theme-color" content="#09090b" />
+    <meta name="theme-color" content="#121118" />
     <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -107,11 +110,35 @@
     <script type="module" src="/src/main.tsx"></script>
     <script>
       if ('serviceWorker' in navigator) {
-        window.addEventListener('load', () => {
-          navigator.serviceWorker.register('/sw.js?v=2')
-            .then((reg) => console.log('Service Worker registered successfully:', reg.scope))
-            .catch((err) => console.warn('Service Worker registration failed (ignoring in iframe sandbox):', err));
-        });
+        const host = window.location.hostname.toLowerCase();
+        const isPreviewHost =
+          host === 'localhost' ||
+          host === '127.0.0.1' ||
+          host === '0.0.0.0' ||
+          host.endsWith('.run.app') ||
+          host.endsWith('.googleusercontent.com') ||
+          host.endsWith('.webcontainer.io') ||
+          host.endsWith('.stackblitz.io');
+
+        if (isPreviewHost) {
+          // Dev/preview uses unhashed Vite module URLs; clear any stale SW cache so edits appear immediately.
+          navigator.serviceWorker.getRegistrations().then((regs) => {
+            regs.forEach((reg) => reg.unregister());
+          }).catch(() => {});
+          if ('caches' in window) {
+            caches.keys().then((keys) => {
+              keys.forEach((k) => {
+                if (k.startsWith('bansify-ai')) caches.delete(k);
+              });
+            }).catch(() => {});
+          }
+        } else {
+          window.addEventListener('load', () => {
+            navigator.serviceWorker.register('/sw.js?v=3')
+              .then((reg) => console.log('Service Worker registered successfully:', reg.scope))
+              .catch((err) => console.warn('Service Worker registration failed:', err));
+          });
+        }
       }
     </script>
   </body>

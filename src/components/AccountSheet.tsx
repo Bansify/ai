@@ -1,22 +1,3 @@
-// =============================================================================
-// The account menu host - the same sheet Mail opens.
-//
-// AI does not draw its own switcher. It opens the Accounts-hosted widget
-// (`${accountsWebOrigin}/widget/account-menu.js`, loaded as an ES module) exactly
-// like Mail does, because that widget is the product's account control centre:
-// active user, other signed-in accounts, "Add another account", manage and
-// sign-out rows.
-//
-// The previous implementation loaded the widget with a <script> tag and looked
-// for `window.GothwadAccountMenu`. The widget is an ES module, so that global was
-// never set and `widget?.open()` silently did nothing - the avatar either did
-// nothing or fell back to a redirect.
-//
-// This component only: opens with Mail's (state, opts) shape, closes in sync when
-// the widget closes itself, and renders a small in-app sheet if the module cannot
-// load, so the avatar is never dead.
-// =============================================================================
-
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   accountWidgetError,
@@ -27,10 +8,10 @@ import {
 } from '../services/accountWidget';
 import { buildAccountMenu, type MenuAccount, type MenuUser } from '../services/accountMenu';
 import { ACCOUNTS_WEB_ORIGIN, signOutAccountSlot, type BansifySession } from '../lib/bansifySession';
+import { isDemoMode } from '../lib/demoMode';
 
 export interface AccountSheetProps {
   isOpen: boolean;
-  /** The avatar that opened it: the widget positions the card under it. */
   anchorEl: HTMLElement | null;
   session: BansifySession | null;
   theme: 'light' | 'dark';
@@ -74,15 +55,19 @@ export const AccountSheet: React.FC<AccountSheetProps> = ({
   onOpenSettings,
   onToggleTheme,
 }) => {
-  // Non-null means the shared widget could not open; show the local sheet.
   const [fallbackReason, setFallbackReason] = useState<string | null>(null);
+  const inDemo = isDemoMode() && session?.user?.id === 'demo-aarav';
 
-  // Warm the module as soon as we know who is signed in, so the first tap is instant.
   useEffect(() => {
-    if (session?.authenticated) preloadAccountWidget(ORIGIN);
-  }, [session?.authenticated]);
+    if (session?.authenticated && !inDemo) preloadAccountWidget(ORIGIN);
+  }, [session?.authenticated, inDemo]);
 
   const open = useCallback(async () => {
+    if (inDemo) {
+      setFallbackReason('Preview mode uses a local Bansify account sheet.');
+      return;
+    }
+
     const accounts = toMenuAccounts(session);
     const matchedIndex = accounts.findIndex(
       (account) =>
@@ -135,29 +120,26 @@ export const AccountSheet: React.FC<AccountSheetProps> = ({
     } else {
       setFallbackReason((result as { message?: string }).message ?? 'Account widget unavailable');
     }
-  }, [session, theme, anchorEl, onClose, onOpenSettings, onToggleTheme, onSignOut]);
+  }, [session, theme, anchorEl, inDemo, onClose, onOpenSettings, onToggleTheme, onSignOut]);
 
   useEffect(() => {
     if (!isOpen) return;
     void open();
   }, [isOpen, open]);
 
-  // Keep React in sync when the widget closes itself (Esc, backdrop tap).
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || inDemo) return;
     const timer = window.setInterval(() => {
       if (!isAccountWidgetOpen() && !fallbackReason) onClose();
     }, 400);
     return () => window.clearInterval(timer);
-  }, [isOpen, fallbackReason, onClose]);
+  }, [isOpen, inDemo, fallbackReason, onClose]);
 
   if (!isOpen) return null;
-
-  // The widget renders itself; nothing to draw here.
   if (!fallbackReason) return null;
 
-  // --- Fallback: the shared widget could not load -------------------------
   const user = toMenuUser(session);
+  const accounts = toMenuAccounts(session);
   const initial = (user.name || user.username || 'B').slice(0, 1).toUpperCase();
 
   return (
@@ -165,41 +147,73 @@ export const AccountSheet: React.FC<AccountSheetProps> = ({
       <button
         type="button"
         aria-label="Close account menu"
-        className="absolute inset-0 bg-black/40"
+        className="absolute inset-0 bg-black/45 backdrop-blur-[2px] cursor-default"
         onClick={() => {
           closeAccountWidget();
           onClose();
         }}
       />
-      <div className="relative z-10 mb-[env(safe-area-inset-bottom)] w-full max-w-sm rounded-t-3xl border border-zinc-200 bg-white p-4 shadow-2xl sm:rounded-3xl dark:border-[#333333] dark:bg-[#212121]">
-        <div className="flex items-center gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#0494f4] text-sm font-bold text-white">
-            {user.avatarUrl ? (
-              <img src={user.avatarUrl} alt="" className="h-full w-full object-cover" />
-            ) : (
-              initial
-            )}
+      <div className="relative z-10 mb-[env(safe-area-inset-bottom)] w-full max-w-[320px] rounded-t-[28px] sm:rounded-[26px] border border-[var(--hairline)] bg-[var(--bansify-surface-container-low)] p-3 shadow-[var(--shadow)]">
+        <div className="flex items-center gap-3 rounded-[20px] bg-[var(--bansify-surface-container)] p-3">
+          <span className="bs-plus-avatar-wrap">
+            <span className="bs-plus-ring" aria-hidden="true" />
+            <span className="bs-plus-avatar-core">
+              <span className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-[var(--bansify-primary-container)] text-sm font-bold text-[var(--bansify-on-primary-container)]">
+                {user.avatarUrl ? (
+                  <img src={user.avatarUrl} alt="" className="h-full w-full object-cover" referrerPolicy="no-referrer" />
+                ) : (
+                  initial
+                )}
+              </span>
+            </span>
           </span>
-          <span className="min-w-0">
-            <span className="block truncate text-sm font-semibold text-neutral-800 dark:text-neutral-100">
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-[14.5px] font-semibold text-[var(--bansify-on-surface)]">
               {user.name || user.username}
             </span>
-            <span className="block truncate text-xs text-neutral-500 dark:text-neutral-400">
+            <span className="block truncate text-[12px] text-[var(--bansify-on-surface-variant)]">
               {user.email}
             </span>
           </span>
         </div>
 
-        <p className="mt-3 text-[11px] text-neutral-500 dark:text-neutral-400">
-          Account centre load nahi ho paya: {accountWidgetError() || fallbackReason}
-        </p>
+        {accounts.length > 1 && (
+          <div className="mt-2 px-2 py-1 space-y-1">
+            <p className="px-2 text-[11.5px] font-semibold text-[var(--bansify-on-surface-variant)]">
+              Signed-in accounts
+            </p>
+            {accounts.map((acc) => (
+              <div
+                key={acc.id}
+                className="flex items-center gap-2.5 rounded-[14px] px-2 py-2 hover:bg-[var(--bansify-surface-container-high)]"
+              >
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--bansify-secondary-container)] text-[12px] font-bold text-[var(--bansify-on-secondary-container)]">
+                  {(acc.name || acc.username).slice(0, 1).toUpperCase()}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[13px] font-semibold text-[var(--bansify-on-surface)]">
+                    {acc.name || acc.username}
+                  </span>
+                  <span className="block truncate text-[11.5px] text-[var(--bansify-on-surface-variant)]">
+                    {acc.email}
+                  </span>
+                </span>
+                {acc.username === user.username && (
+                  <span className="text-[12px] font-semibold text-[var(--bansify-primary)]">Active</span>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
 
-        <div className="mt-3 divide-y divide-neutral-200 dark:divide-[#333333]">
+        <div className="mt-2 pt-2 border-t border-[var(--hairline)] space-y-0.5">
           <a
             href={`${ORIGIN}/account`}
-            className="flex min-h-[48px] items-center px-1 text-sm text-neutral-800 hover:bg-neutral-100 dark:text-neutral-200 dark:hover:bg-[#2a2a2a]"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex min-h-[42px] items-center rounded-[14px] px-3 text-[13.5px] font-medium text-[var(--bansify-on-surface)] hover:bg-[var(--bansify-surface-container-high)] transition-colors"
           >
-            Manage your Bansify Account
+            Manage Bansify Account
           </a>
           <button
             type="button"
@@ -207,9 +221,16 @@ export const AccountSheet: React.FC<AccountSheetProps> = ({
               onClose();
               onOpenSettings();
             }}
-            className="flex min-h-[48px] w-full items-center px-1 text-left text-sm text-neutral-800 hover:bg-neutral-100 dark:text-neutral-200 dark:hover:bg-[#2a2a2a]"
+            className="flex min-h-[42px] w-full items-center rounded-[14px] px-3 text-left text-[13.5px] font-medium text-[var(--bansify-on-surface)] hover:bg-[var(--bansify-surface-container-high)] transition-colors cursor-pointer"
           >
             AI settings
+          </button>
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            className="flex min-h-[42px] w-full items-center rounded-[14px] px-3 text-left text-[13.5px] font-medium text-[var(--bansify-on-surface)] hover:bg-[var(--bansify-surface-container-high)] transition-colors cursor-pointer"
+          >
+            {theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
           </button>
           <button
             type="button"
@@ -217,11 +238,17 @@ export const AccountSheet: React.FC<AccountSheetProps> = ({
               onClose();
               onSignOut();
             }}
-            className="flex min-h-[48px] w-full items-center px-1 text-left text-sm text-red-600 hover:bg-red-50 dark:hover:bg-[#2a2a2a]"
+            className="flex min-h-[42px] w-full items-center rounded-[14px] px-3 text-left text-[13.5px] font-semibold text-[var(--bansify-error)] hover:bg-[var(--bansify-surface-container-high)] transition-colors cursor-pointer"
           >
-            Sign out
+            {inDemo ? 'Exit preview mode' : 'Sign out'}
           </button>
         </div>
+
+        {!inDemo && (
+          <p className="mt-2 px-3 pb-1 text-[11px] text-[var(--bansify-on-surface-variant)]">
+            {accountWidgetError() || fallbackReason}
+          </p>
+        )}
       </div>
     </div>
   );

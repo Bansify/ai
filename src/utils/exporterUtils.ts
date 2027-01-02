@@ -125,9 +125,9 @@ export function exportToPdf(content: string, title = "Gothwad AI Report") {
       <head>
         <title>${title}</title>
         <style>
-          @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+          @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap');
           body {
-            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            font-family: 'Space Grotesk', sans-serif;
             color: #18181b;
             margin: 0;
             padding: 40px;

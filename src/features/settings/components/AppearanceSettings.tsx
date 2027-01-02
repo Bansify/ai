@@ -24,10 +24,7 @@ const ACCENT_COLORS = [
 ];
 
 const FONTS = [
-  { label: "JetBrains Mono", value: "JetBrains Mono, monospace" },
-  { label: "Fira Code", value: "Fira Code, monospace" },
-  { label: "Inter / Sans", value: "Inter, sans-serif" },
-  { label: "System Default", value: "system-ui, sans-serif" },
+  { label: "Space Grotesk (Bansify Accounts)", value: "Space Grotesk" },
 ];
 
 const TV_SCALE_PRESETS = [

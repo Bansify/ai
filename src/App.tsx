@@ -15,6 +15,7 @@ import { getAppModels, saveAppModels, AIModel } from "./utils/modelRegistry";
 import { BansifyShell, type ShellUser } from "./ui/BansifyShell";
 import LoginScreen from "./components/LoginScreen";
 import { fetchBansifySession, signOutBansifySession, type BansifySession } from "./lib/bansifySession";
+import { DEMO_SESSION, isDemoMode, setDemoModeDisabled } from "./lib/demoMode";
 import { preloadAccountMenu } from "./lib/accountMenu";
 import SplashScreen from "./components/SplashScreen";
 import { SettingsView } from "./features/settings";
@@ -90,10 +91,12 @@ export default function App() {
   } = useGitHub();
 
   const [sbUser, setSbUser] = useState<any>(null);
-  const [bansifySession, setBansifySession] = useState<BansifySession | null>(null);
-  // A Bansify account is required; the shared .bansify.com session is the only key.
-  const [isCheckingSession, setIsCheckingSession] = useState<boolean>(true);
-  const [showSplash, setShowSplash] = useState<boolean>(true);
+  const [bansifySession, setBansifySession] = useState<BansifySession | null>(() =>
+    isDemoMode() ? DEMO_SESSION : null
+  );
+  // A Bansify account is required in production; in non-production preview hosts demo mode boots immediately.
+  const [isCheckingSession, setIsCheckingSession] = useState<boolean>(() => !isDemoMode());
+  const [showSplash, setShowSplash] = useState<boolean>(() => !isDemoMode());
 
   /** After a successful Bansify sign-in, land on the last used workspace path. */
   const handleSignedIn = () => {
@@ -107,6 +110,15 @@ export default function App() {
   useEffect(() => {
     let active = true;
     const startTime = Date.now();
+
+    if (isDemoMode()) {
+      setBansifySession((prev) => prev ?? DEMO_SESSION);
+      setIsCheckingSession(false);
+      setShowSplash(false);
+      return () => {
+        active = false;
+      };
+    }
 
     const checkSession = async () => {
       try {
@@ -131,9 +143,8 @@ export default function App() {
       } finally {
         if (active) {
           setIsCheckingSession(false);
-          // Force a minimum duration of 2 seconds (2000 ms) for the splash screen
           const elapsed = Date.now() - startTime;
-          const remaining = Math.max(0, 2000 - elapsed);
+          const remaining = Math.max(0, 1200 - elapsed);
           setTimeout(() => {
             if (active) {
               setShowSplash(false);
@@ -462,14 +473,12 @@ export default function App() {
   const [isDarkActive, setIsDarkActive] = useState<boolean>(true);
 
   const [accentColor, setAccentColor] = useState<string>(() => {
-    const saved = safeStorage.getItem("gothwad_studio_accent_color");
-    return saved || "#375a7f";
+    const saved = safeStorage.getItem("bansify_ai_accent") || safeStorage.getItem("gothwad_studio_accent_color");
+    return saved || "indigo";
   });
 
-  const [fontFamily, setFontFamily] = useState<string>(() => {
-    const saved = safeStorage.getItem("gothwad_studio_font_family");
-    return saved || "Roboto";
-  });
+  // Unified single font from Bansify Accounts (accounts.bansify.com).
+  const [fontFamily, setFontFamily] = useState<string>("Space Grotesk");
 
   const handleUiScaleChange = (val: number) => {
     setUiScale(val);
@@ -483,45 +492,50 @@ export default function App() {
 
   const handleAccentColorChange = (color: string) => {
     setAccentColor(color);
-    safeStorage.setItem("gothwad_studio_accent_color", color);
+    safeStorage.setItem("bansify_ai_accent", color);
   };
 
-  const handleFontFamilyChange = (font: string) => {
-    setFontFamily(font);
-    safeStorage.setItem("gothwad_studio_font_family", font);
-  };
-
-  const loadGoogleFont = (fontName: string) => {
-    if (!fontName || fontName === "System Font" || fontName === "Courier New" || fontName === "Georgia") return;
-    const formattedName = fontName.replace(/\s+/g, "+");
-    const linkId = `gothwad-font-${formattedName}`;
-    if (!document.getElementById(linkId)) {
-      const link = document.createElement("link");
-      link.id = linkId;
-      link.rel = "stylesheet";
-      link.href = `https://fonts.googleapis.com/css2?family=${formattedName}:wght@300;400;500;700;900&display=swap`;
-      document.head.appendChild(link);
-    }
+  const handleFontFamilyChange = (_font: string) => {
+    // Locked to Space Grotesk to match Bansify Accounts across the entire app.
+    setFontFamily("Space Grotesk");
+    safeStorage.setItem("gothwad_studio_font_family", "Space Grotesk");
   };
 
   useEffect(() => {
-    document.documentElement.style.setProperty("--primary", accentColor);
-    document.documentElement.style.setProperty("--primary-gradient", `linear-gradient(135deg, ${accentColor} 0%, ${accentColor}dd 100%)`);
+    const root = document.documentElement;
+    const presetNames = ["indigo", "ocean", "emerald", "amber", "rose", "violet"];
+    if (presetNames.includes(accentColor)) {
+      if (accentColor === "indigo") {
+        root.removeAttribute("data-accent");
+      } else {
+        root.setAttribute("data-accent", accentColor);
+      }
+    } else {
+      root.removeAttribute("data-accent");
+    }
 
-    loadGoogleFont(fontFamily);
-    const cssFont = fontFamily === "System Font" ? "system-ui, sans-serif" : `"${fontFamily}", sans-serif`;
-    document.documentElement.style.setProperty("--font-sans", cssFont);
-    document.documentElement.style.setProperty("--font-mono", cssFont);
-    document.body.style.fontFamily = cssFont;
+    const unifiedFont = '"Space Grotesk", sans-serif';
+    root.style.setProperty("--font", unifiedFont);
+    root.style.setProperty("--font-display", unifiedFont);
+    root.style.setProperty("--font-sans", unifiedFont);
+    root.style.setProperty("--font-mono", unifiedFont);
+    root.style.setProperty("--mono", unifiedFont);
+    document.body.style.fontFamily = unifiedFont;
 
     const applyTheme = (dark: boolean) => {
       setIsDarkActive(dark);
       if (dark) {
-        document.documentElement.classList.remove("theme-light");
-        document.documentElement.setAttribute("data-theme", "dark");
+        root.classList.add("dark");
+        root.classList.remove("theme-light");
+        root.setAttribute("data-theme", "dark");
       } else {
-        document.documentElement.classList.add("theme-light");
-        document.documentElement.setAttribute("data-theme", "light");
+        root.classList.remove("dark");
+        root.classList.add("theme-light");
+        root.setAttribute("data-theme", "light");
+      }
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) {
+        meta.setAttribute("content", dark ? "#121118" : "#f7f5fa");
       }
     };
 
@@ -710,16 +724,21 @@ export default function App() {
   return (
     <div 
       style={containerStyle}
-      className="flex flex-col bg-zinc-950 text-zinc-300 selection:bg-zinc-850 select-none overflow-hidden font-sans relative"
+      className="flex flex-col bg-[var(--bansify-surface)] text-[var(--bansify-on-surface)] select-none overflow-hidden font-sans relative"
     >
       <React.Suspense fallback={
-        <SplashScreen status="INITIALIZING GOTHWAD WORKSPACE..." accentColor={accentColor} isDarkActive={isDarkActive} />
+        <SplashScreen status="Initializing Bansify AI..." accentColor={accentColor} isDarkActive={isDarkActive} />
       }>
         {showSplash ? (
-          <SplashScreen status={isCheckingSession ? "CHECKING ACTIVE SESSION..." : "INITIALIZING WORKSPACE..."} accentColor={accentColor} isDarkActive={isDarkActive} />
+          <SplashScreen status={isCheckingSession ? "Checking your Bansify session..." : "Opening Bansify AI..."} accentColor={accentColor} isDarkActive={isDarkActive} />
         ) : !bansifySession?.authenticated ? (
           <LoginScreen
             onSuccess={handleSignedIn}
+            onEnterDemo={() => {
+              setDemoModeDisabled(false);
+              setBansifySession(DEMO_SESSION);
+              handleSignedIn();
+            }}
           />
         ) : activeMainOption === "settings" ? (
           <SettingsView
@@ -736,6 +755,11 @@ export default function App() {
             token={token}
             onLogout={() => {
               logout();
+              if (bansifySession?.user?.id === DEMO_SESSION.user?.id) {
+                setDemoModeDisabled(true);
+                setBansifySession(null);
+                return;
+              }
               setBansifySession(null);
               signOutBansifySession();
             }}
@@ -754,9 +778,21 @@ export default function App() {
             session={bansifySession}
             user={(bansifySession?.user as ShellUser | null) ?? (user as ShellUser | null)}
             themeMode={isDarkActive ? 'dark' : 'light'}
+            accent={accentColor}
+            onChangeAccent={handleAccentColorChange}
             onToggleTheme={() => handleThemeModeChange(isDarkActive ? 'light' : 'dark')}
+            isDemo={bansifySession?.user?.id === DEMO_SESSION.user?.id && isDemoMode()}
+            onExitDemo={() => {
+              setDemoModeDisabled(true);
+              setBansifySession(null);
+            }}
             onLogout={() => {
               logout();
+              if (bansifySession?.user?.id === DEMO_SESSION.user?.id) {
+                setDemoModeDisabled(true);
+                setBansifySession(null);
+                return;
+              }
               setBansifySession(null);
               signOutBansifySession();
             }}
